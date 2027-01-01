@@ -303,6 +303,9 @@ function Invoke-ResetPairing {
     if (-not $target) { Write-Log 'Pen not found in paired BLE list. Nothing to unpair.'; return }
     $result = Await-WinRT ($target.Pairing.UnpairAsync()) ([Windows.Devices.Enumeration.DeviceUnpairingResult])
     Write-Log ("Windows unpair result: {0}" -f $result.Status)
+    if (@('Unpaired','AlreadyUnpaired') -notcontains [string]$result.Status) {
+        throw ("Windows did not confirm the pen unpair operation. Status: {0}" -f $result.Status)
+    }
     & pnputil.exe /scan-devices | Out-Null
     Write-Log 'If the bond is still unstable, reboot Windows once before running FullRepair.'
 }

@@ -18,6 +18,7 @@
 ```text
 PianoPen-Repair/
 ├─ PianoPenRepair.ps1   # 诊断、备份、驱动绑定、重新配对、清除配对的脚本
+├─ Repair-Pen-OneClick.cmd # 断触时双击：自动提权，解除旧配对并执行完整修复
 ├─ README.md            # 问题现象、原因、修复方式和验收说明
 └─ .gitignore           # 防止备份、日志和临时文件被提交
 ```
@@ -182,6 +183,35 @@ UMDF 模块 = microsoft.bluetooth.profiles.hidovergatt.dll + xiaomi_focus_pen.dl
 4. 按“验收”章节测试重启、连续书写、睡眠唤醒和离开后返回。
 
 不要把清除旧配对当作日常操作。设备只要书写稳定，就不要反复取消配对或重装驱动。
+
+也可以直接双击仓库根目录的 `Repair-Pen-OneClick.cmd` 自动完成上述三步，详见下文“断触时的一键修复”。
+
+---
+
+## 断触时的一键修复（CMD）
+
+仓库根目录提供 `Repair-Pen-OneClick.cmd`，适合在笔出现频繁断触时使用。双击后它会自动请求管理员权限，并依次执行：
+
+1. `ResetPairing -Force`：只解除 `Xiaomi Focus Pen Pro` 的旧 BLE 配对，不动蓝牙键盘和其他蓝牙设备；
+2. 等待蓝牙状态稳定，然后提示你把笔横向吸附到磁吸充电区；
+3. 你贴好笔并按键确认后，自动执行 `FullRepair -Force`：重启 SC96231、在有效窗口内临时绕过 `PenHall`、完成配对并恢复 `PenHall`；
+4. 将新生成的 HID 实例绑定到 `oem64.inf`，最后检查 `COL01–COL04` 四个子集合。
+
+使用步骤：
+
+1. 确认 `Repair-Pen-OneClick.cmd` 和 `PianoPenRepair.ps1` 位于同一目录；
+2. 双击 `Repair-Pen-OneClick.cmd`，在 UAC 提示中选择“是”；
+3. 看到提示后把笔吸附好并保持不动，再按任意键；
+4. 窗口显示 `SUCCESS` 后取下笔，实际书写和悬停测试；
+5. 如果窗口显示 `FAILED`，按提示正常重启 Windows 一次，重新吸附笔后再运行。
+
+注意事项：
+
+- 它会真实移除这支笔的配对，**不要反复运行，也不要在笔工作正常时随意运行**；
+- 运行过程中不要移动吸附在充电区的笔；
+- 该 CMD 等价于 `ResetPairing -Force` + `FullRepair`，不会自动重启 Windows；
+- 如果中途取消 UAC、笔没有吸附到位或驱动绑定失败，脚本会停止并显示 `FAILED`，不会循环重试；
+- 一键流程使用与手动模式相同的补齐/绕过逻辑，同样需要逐台设备按“验收”章节确认稳定性。
 
 ---
 
@@ -353,7 +383,8 @@ SC96231: Hall=255 ...（空闲时）
 - 不修改已签名的驱动二进制，不绕过驱动签名，不重写蓝牙配对密钥；
 - 只对 `PenHall` 做有条件的短时写入，并在 `finally` 中恢复；不会常驻修改该值；
 - `Diagnose`、`BackupBaseline`，以及 `BindDriver` 在“已正确绑定且健康”时的无操作路径已在当前机器验证；
-- `RepairPairing` / `FullRepair` / `ResetPairing` 的步骤来自本机实际验证成功的受控修复流程，但**整套脚本尚未在第二台同型号设备上从零端到端重跑**；首次在其他设备使用前请先备份，并逐项核对输出；
+- `FullRepair` 已在当前机器完整执行成功：有效识别窗口 → 配对确认 → 恢复 `PenHall` → 绑定 `oem64.inf` → `COL01–COL04` 全部正常；
+- `RepairPairing` / `ResetPairing` 的步骤来自本机实际验证成功的受控修复流程；一键 CMD 按顺序调用 `ResetPairing -Force` 和 `FullRepair -Force`，但**整套一键流程尚未在第二台同型号设备上从零端到端重跑**，为保留可用配对也没有在健康设备上执行清除配对测试；首次在其他设备使用前请先备份，并逐项核对输出；
 - 本工具不修复小米工程驱动本身的 `PenHall=255` 上报缺陷；再次取消配对后仍可能需要脚本的受控绕过，永久修复需要驱动/助手提供方修正逻辑；
 - 笔身轻捏、双击、滑动和震动依赖厂商私有 GATT/HID 协议，当前没有可用的系统级映射，不在本工具范围内；
 - 用笔点击任务栏或自带屏幕键盘时，Windows Shell 可能对 Pen/Hover/兼容鼠标事件做额外判定或转换，这与蓝牙连接稳定性无关；
