@@ -1,0 +1,10 @@
+# Local baseline backups: contain vendor driver binaries and machine metadata.
+PianoPen-Baseline-Backup/
+PianoPen-Baseline-Backup*.zip
+*.zip
+
+# Logs and diagnostic traces.
+*.log
+*.etl
+*.evtx
+*.csv
